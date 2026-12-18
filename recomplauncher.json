@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/elripalda/RecompLauncher/main/docs/recomplauncher.schema.json",
   "format": 1,
   "name": "Spawn: In the Demon's Hand: Recompiled",
-  "repo": "artem03r/spawn-recomp",
+  "repo": "artem03r/spawn-demon-recomp",
   "inputs": [
     {
       "id": "game",
