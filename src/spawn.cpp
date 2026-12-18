@@ -1,0 +1,254 @@
+// Spawn: In the Demon's Hand (USA): port registration, widescreen projection patch,
+// twin-stick / mouse-aim camera hooks, and HUD rule for dreamcomp.
+// Game facts and camera/input analysis: docs/findings/phase-00.md, docs/findings/phase-04-camera.md.
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+
+#include "dream/runtime/host_ext.h"
+#include "dream/runtime/system.h"
+#include "dreamcomp/hook.h"
+#include "dreamcomp/port.h"
+#include "dreamcomp/settings.h"
+
+namespace {
+
+// Verified widescreen projection constants for Spawn: In the Demon's Hand (USA, T1216N V1.000):
+// 0x8C017C58 and 0x8C017F20 hold 1.0f / 640.0f (0x3ACCCCCD) in twin viewport setup wrappers
+// feeding njSetAspect (0x0C053C00) via 0x0CFE3058. Flycast's 16:9 cheat writes 0x3A99999A.
+// Note: 0x8C01A97C also holds 0x3ACCCCCD (fsrra epsilon guard) and must NEVER be patched.
+constexpr std::uint32_t kWidescreenAddrs[] = {0x8C017C58u, 0x8C017F20u};
+constexpr std::uint32_t kWidescreenBits4x3 = 0x3ACCCCCDu;   // 1.0f / 640.0f (0.0015625f)
+constexpr std::uint32_t kWidescreenBits16x9 = 0x3A99999Au;  // 0.001171875f
+constexpr float kBaseScale4x3 = 1.0f / 640.0f;
+constexpr float kAspect4x3 = 4.0f / 3.0f;
+constexpr float kMaxAspect = 32.0f / 9.0f;
+
+// Verified GGAM.BIN / 1ST_READ.BIN camera, entity, and state guard addresses:
+constexpr std::uint32_t kGameMgrPtrAddr = 0x0C458004u;
+constexpr std::uint32_t kGameMgrCutsceneOff = 0x44u;
+constexpr std::uint32_t kCamVp0PosAddr = 0x0C5FA0DCu + 0x0114u;  // cam[0].target_pos
+constexpr std::uint32_t kStateByteAddr = 0x0CFE016Fu;
+constexpr std::uint32_t kFadeLockAddr = 0x0CFE03D0u;
+constexpr std::uint32_t kPauseByteAddr = 0x0CFE21E3u;
+
+constexpr std::uint32_t kEntActiveOff = 0x0000u;
+constexpr std::uint32_t kEntYawOff = 0x0070u;
+constexpr std::uint32_t kEntPortOff = 0x00B2u;
+constexpr std::uint32_t kEntLockTargetOff = 0x00D8u;
+constexpr std::uint32_t kEntTargetYawOff = 0x01D0u;
+constexpr std::uint32_t kEntAiFlag2Off = 0x01D5u;
+constexpr std::uint32_t kEntAiFlag1Off = 0x0691u;
+constexpr std::uint32_t kEntInputLockOff = 0x0782u;
+
+struct CameraAimState {
+    bool enabled = true;
+    bool synced_mouse_to_stick = false;
+    bool last_mouse_to_stick = true;
+    std::uint32_t active_p1_entity = 0;
+    std::uint32_t active_ttl = 0;
+    float pitch_bias_y = 0.0f;
+};
+
+CameraAimState g_cam;
+
+bool is_valid_ram_ptr(std::uint32_t addr) noexcept {
+    const std::uint32_t masked = addr & 0x1FFFFFFFu;
+    return masked >= 0x0C000000u && masked <= 0x0CFFF000u;
+}
+
+bool is_gameplay_active(dream::Memory& m) {
+    const std::uint32_t mgr = m.read32(kGameMgrPtrAddr);
+    if (!is_valid_ram_ptr(mgr))
+        return false;
+    if (m.read8(kStateByteAddr) == 4u || m.read8(kFadeLockAddr) != 0u ||
+        m.read8(kPauseByteAddr) == 2u) {
+        return false;
+    }
+    const std::uint32_t cs = m.read32(mgr + kGameMgrCutsceneOff);
+    return cs == 0u || (is_valid_ram_ptr(cs) && m.read8(cs) == 0u);
+}
+
+bool is_human_p1(dream::Memory& m, std::uint32_t entity) {
+    if (!is_valid_ram_ptr(entity))
+        return false;
+    if (m.read8(entity + kEntActiveOff) == 0u)
+        return false;
+    if (m.read16(entity + kEntPortOff) != 0u)
+        return false;
+    if (m.read8(entity + kEntAiFlag1Off) != 0u || m.read8(entity + kEntAiFlag2Off) != 0u)
+        return false;
+    if (m.read8(entity + kEntInputLockOff) != 0u)
+        return false;
+    return true;
+}
+
+void sync_mouse_to_stick(bool enabled) noexcept {
+    auto& hc = dream::host::host_controls();
+    if (!hc.set_mouse_to_stick)
+        return;
+    const bool want_stick = !enabled;
+    if (!g_cam.synced_mouse_to_stick || g_cam.last_mouse_to_stick != want_stick) {
+        hc.set_mouse_to_stick(want_stick);
+        g_cam.synced_mouse_to_stick = true;
+        g_cam.last_mouse_to_stick = want_stick;
+    }
+}
+
+std::uint32_t float_bits(float v) noexcept {
+    std::uint32_t u = 0;
+    std::memcpy(&u, &v, sizeof(u));
+    return u;
+}
+
+void apply_widescreen(dream::System& sys, float aspect) {
+    // Track our own previous write so dynamic window resizes and 4:3 toggles still update when
+    // the game doesn't recompute 1/640 every frame, while resetting if RAM is repurposed.
+    static bool s_wrote = false;
+    static std::uint32_t s_last_written_bits = 0;
+
+    const float clamped_aspect = std::clamp(aspect, kAspect4x3, kMaxAspect);
+    const float target = kBaseScale4x3 * kAspect4x3 / clamped_aspect;
+    const std::uint32_t target_bits = float_bits(target);
+
+    bool wrote_any = false;
+    for (const std::uint32_t addr : kWidescreenAddrs) {
+        const std::uint32_t cur_bits = sys.memory.read32(addr);
+        const bool is_known_scale =
+            cur_bits == kWidescreenBits4x3 || cur_bits == kWidescreenBits16x9 ||
+            (s_wrote && cur_bits == s_last_written_bits);
+        if (!is_known_scale)
+            continue;
+        if (cur_bits != target_bits)
+            dreamcomp::write_f32(sys.memory, addr, target);
+        wrote_any = true;
+    }
+    s_wrote = wrote_any;
+    if (wrote_any)
+        s_last_written_bits = target_bits;
+}
+
+void on_port_start(dream::System&, dreamcomp::Settings& settings) {
+    g_cam = CameraAimState{};
+    g_cam.enabled = settings.get_bool("twin_stick_camera", true);
+    sync_mouse_to_stick(false);
+}
+
+void on_port_vblank(dream::System&, dreamcomp::Settings& settings) {
+    g_cam.enabled = settings.get_bool("twin_stick_camera", true);
+    if (g_cam.active_ttl > 0u) {
+        --g_cam.active_ttl;
+        if (g_cam.active_ttl == 0u) {
+            g_cam.active_p1_entity = 0u;
+            g_cam.pitch_bias_y = 0.0f;
+        }
+    }
+    sync_mouse_to_stick(g_cam.enabled && g_cam.active_ttl > 0u);
+}
+
+const dreamcomp::PortInfo kInfo = [] {
+    dreamcomp::PortInfo p;
+    p.id = "spawn";
+    p.title = "Spawn: In the Demon's Hand";
+    p.players = 4;
+    p.show_mods = false;
+    p.independent_aim = true;
+
+    p.widescreen = &apply_widescreen;
+    p.widescreen_anamorphic = true;
+    p.max_aspect = kMaxAspect;
+
+    // Clean starting HudRule for 2D overlay anchoring; refine with F2/F3 HUD editor and --dump-ta
+    // once gameplay frames are captured.
+    p.hud.enabled = true;
+    p.hud.min_shared = 2;
+    p.hud.overlay_z = 1000.0f;
+    p.hud.full_width = 600.0f;
+    p.hud.polygons = false;
+    p.hud.backdrop_cover = 0.6f;
+
+    p.on_start = &on_port_start;
+    p.on_vblank = &on_port_vblank;
+    return p;
+}();
+
+dreamcomp::RegisterPort g_register(kInfo);
+
+}  // namespace
+
+DC_HOOK_ENTRY(player_move_turn_tick) {
+    g_cam.active_p1_entity = 0u;
+    if (g_cam.enabled && is_gameplay_active(m) && is_human_p1(m, c.r[4]))
+        g_cam.active_p1_entity = c.r[4];
+    return false;
+}
+
+DC_HOOK_EXIT(player_move_turn_tick) {
+    const std::uint32_t p1 = g_cam.active_p1_entity;
+    g_cam.active_p1_entity = 0u;
+    if (!g_cam.enabled || !is_valid_ram_ptr(p1))
+        return;
+
+    const bool was_active = g_cam.active_ttl > 0u;
+    g_cam.active_ttl = 2u;
+    sync_mouse_to_stick(true);
+
+    auto& hc = dream::host::host_controls();
+    if (!hc.consume_aim)
+        return;
+
+    // Always consume aim deltas while gameplay is active so movement never builds up during lock-on.
+    const auto aim = hc.consume_aim();
+    if (!was_active || m.read32(p1 + kEntLockTargetOff) != 0u)
+        return;
+
+    float delta_bams = 0.0f;
+    float pitch_delta = 0.0f;
+    const float sens_norm =
+        static_cast<float>(std::clamp(aim.mouse_sensitivity, 1, 100)) / 100.0f;
+
+    if (aim.mouse_aim_active) {
+        if (aim.mouse_dx != 0.0f) {
+            const float bams_per_px = 10.0f + sens_norm * 80.0f;
+            delta_bams -= aim.mouse_dx * bams_per_px;
+        }
+        if (aim.mouse_dy != 0.0f) {
+            const float units_per_px = 0.04f + sens_norm * 0.24f;
+            pitch_delta -= aim.mouse_dy * units_per_px;
+        }
+    }
+    if (aim.rstick_x != 0.0f) {
+        const float rx = std::clamp(aim.rstick_x, -1.0f, 1.0f);
+        const float curved = rx * (0.4f + 0.6f * std::fabs(rx));
+        delta_bams -= curved * 520.0f;
+    }
+    if (aim.rstick_y != 0.0f) {
+        const float ry = std::clamp(aim.rstick_y, -1.0f, 1.0f);
+        const float curved_y = ry * (0.4f + 0.6f * std::fabs(ry));
+        pitch_delta -= curved_y * 1.8f;
+    }
+
+    if (delta_bams != 0.0f) {
+        const std::int32_t step = static_cast<std::int32_t>(std::lround(delta_bams));
+        const std::uint32_t yaw =
+            static_cast<std::uint32_t>(static_cast<std::int32_t>(m.read32(p1 + kEntYawOff)) + step) &
+            0xFFFFu;
+        m.write32(p1 + kEntYawOff, yaw);
+        m.write32(p1 + kEntTargetYawOff, yaw);
+    }
+    if (pitch_delta != 0.0f)
+        g_cam.pitch_bias_y = std::clamp(g_cam.pitch_bias_y + pitch_delta, -35.0f, 35.0f);
+}
+
+DC_HOOK_ENTRY(camera_smooth_and_angles) {
+    if (g_cam.enabled && g_cam.active_ttl > 0u &&
+        (c.r[4] & 0x1FFFFFFFu) == (kCamVp0PosAddr & 0x1FFFFFFFu) &&
+        is_gameplay_active(m) && g_cam.pitch_bias_y != 0.0f) {
+        dreamcomp::write_f32(m, c.r[4] + 0x04u,
+                             dreamcomp::read_f32(m, c.r[4] + 0x04u) - g_cam.pitch_bias_y);
+        dreamcomp::write_f32(m, c.r[4] + 0x34u,
+                             dreamcomp::read_f32(m, c.r[4] + 0x34u) + g_cam.pitch_bias_y);
+    }
+    return false;
+}

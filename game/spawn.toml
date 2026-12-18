@@ -1,0 +1,269 @@
+# Spawn: In the Demon's Hand (USA), T1216N V1.000 -- dreamcomp game config.
+# Format: dreamcomp/engine/docs/game-config.md. Measured on the owner's disc; never commit disc data.
+
+[game]
+id = "spawn"
+title = "Spawn: In the Demon's Hand"
+region = "USA"
+product = "T1216N"
+
+[disc]
+sha1_1st_read = "17b6e0022558b8132c94fad22f53ad0dae7cc26d"   # 1,220,228 bytes (USA V1.000)
+
+[binary]
+path = "extracted/fs/1ST_READ.BIN"   # written by dreamcomp/tools/dc.py setup, git-ignored
+load_address = 0x8C010000
+link_address = 0x0C010000
+entry = 0x8C010000
+
+# Katana exception/interrupt vector stubs copied below 0x8C010000 at boot (--suggest-config round 1)
+[[relocations]]  # VBR+0x000 general exception stub (reproduces 0x0C0FBDF4, 52 bytes)
+source = 0x0C0FBDF4
+size = 0x34
+dest = 0x8C000000
+
+[[relocations]]  # VBR+0x100 reset/vector stub (reproduces 0x0C0FBD60, 52 bytes)
+source = 0x0C0FBD60
+size = 0x34
+dest = 0x8C000100
+
+[[relocations]]  # VBR+0x400 TLB/cache stub (reproduces 0x0C0FBD60, 52 bytes)
+source = 0x0C0FBD60
+size = 0x34
+dest = 0x8C000400
+
+[[relocations]]  # RAM 0x8c00f000+600 interrupt entry stub (reproduces 0x0C0FBD98, 88 bytes)
+source = 0x0C0FBD98
+size = 0x58
+dest = 0x8C000600
+
+# Fixed-base dynamic SH-4 overlays (extracted from disc by dreamcomp/tools/dc.py setup)
+
+[[relocations]]  # Sofdec FMV overlay
+file = "extracted/fs/MOVIE.BIN"
+dest = 0x8C458000
+entry = 0x0C4580C0
+overlay = true
+
+[[relocations]]  # Main 3D gameplay engine overlay (entry + dispatch table + runtime indirect targets)
+file = "extracted/fs/GGAM.BIN"
+dest = 0x8C558000
+entries = [
+  0x0C5806E0, 0x0C569C60, 0x0C596060, 0x0C58DD00, 0x0C5D0660, 0x0C598900, 0x0C595DC0, 0x0C595EA6,
+  0x0C58DF40, 0x0C5A42A4, 0x0C595F78, 0x0C58DE20, 0x0C594560, 0x0C5A32A0, 0x0C5A41E0, 0x0C5A0EE0,
+  0x0C5A0EF4, 0x0C5A0F08, 0x0C5A0F40, 0x0C5EE4B2, 0x0C5EE34C, 0x0C5A6460, 0x0C5A1180, 0x0C5A12A0,
+  0x0C5A1020, 0x0C5A1030, 0x0C5A1040, 0x0C5A1050, 0x0C5A10D0, 0x0C5A10E2, 0x0C5A1120, 0x0C5A1132,
+  0x0C594570, 0x0C5945AE, 0x0C594600, 0x0C5ABC50, 0x0C5AA6E8, 0x0C5A2320, 0x0C5A3B80, 0x0C5A5660,
+  0x0C5A6514, 0x0C5A4BA0, 0x0C599560, 0x0C5A421C, 0x0C5C64C0, 0x0C5C928C, 0x0C5A2190, 0x0C5A7A20,
+  0x0C5AC626, 0x0C5E81C0, 0x0C5A4FC0, 0x0C5A44A4, 0x0C599EC0, 0x0C5C6540, 0x0C5C6668, 0x0C5C6EF8,
+  0x0C5980A6, 0x0C5C76E0, 0x0C5C69E0, 0x0C5A73E0, 0x0C5C9622, 0x0C5A70C0, 0x0C5A8670, 0x0C5ABD20,
+  0x0C5B3540, 0x0C5B3546, 0x0C5B354C, 0x0C5B355A, 0x0C5B3568, 0x0C5B3578, 0x0C5E79C0, 0x0C582388,
+  0x0C5C2D1A,
+  0x0C596E58, 0x0C596EA2, 0x0C596EAE, 0x0C596EB4, 0x0C596EC2, 0x0C596ECE, 0x0C596F40, 0x0C596F4E,
+  0x0C596F72, 0x0C596F80, 0x0C596FA4, 0x0C596FB0, 0x0C597000, 0x0C597030, 0x0C5970A0, 0x0C5970C2,
+  0x0C5970E6, 0x0C597160, 0x0C59717C, 0x0C597196, 0x0C5971B0, 0x0C59720E, 0x0C597240, 0x0C597378,
+  0x0C5A2750, 0x0C5D3B00,
+]
+overlay = true
+
+[[relocations]]  # Ending / credits / game-over overlay (shares 0x8C558000 slot)
+file = "extracted/fs/GEND.BIN"
+dest = 0x8C558000
+entries = [0x0C55BFA6, 0x0C55BF80, 0x0C5666F0, 0x0C5666FC, 0x0C566708, 0x0C566714]
+overlay = true
+
+[[relocations]]  # Visual effects / particle engine overlay
+file = "extracted/fs/EFFMAIN.BIN"
+dest = 0x8C8E0000
+entries = [
+  0x0C905DE0, 0x0C9077E0, 0x0C905CE0, 0x0C905DEE, 0x0C907298, 0x0C905D76, 0x0C907220, 0x0C907732,
+  0x0C905CE4, 0x0C905E20, 0x0C9072E0, 0x0C907F60, 0x0C908058, 0x0C9080F0, 0x0C9080C0, 0x0C908544,
+  0x0C9082A0, 0x0C9085DA, 0x0C90894A, 0x0C9086A0, 0x0C9088A0, 0x0C90FD60, 0x0C932AA0,
+]
+overlay = true
+
+[[relocations]]  # Shared stage / collision base overlay
+file = "extracted/fs/SST_BASE.BIN"
+dest = 0x8C9A0000
+entries = [
+  0x0C9A01C0, 0x0C9A046C, 0x0C9A0ABC, 0x0C9A0B60, 0x0C9A20D8, 0x0C9A4D60, 0x0C9A35EE, 0x0C9A3920,
+  0x0C9A4D2A, 0x0C9A3500, 0x0C9A0BE0, 0x0C9A0476, 0x0C9A04C0, 0x0C9A0520, 0x0C9A0A70, 0x0C9A4D16,
+  0x0C9A12EC, 0x0C9A13A8, 0x0C9A13D6, 0x0C9A1442, 0x0C9A146A, 0x0C9A202C, 0x0C9A0660, 0x0C9A2568,
+  0x0C9A0820, 0x0C9A4D74, 0x0C9A4DA2, 0x0C9A4DAA, 0x0C9A4DAE, 0x0C9A4E00, 0x0C9A4E08, 0x0C9A4E10,
+  0x0C9A3578, 0x0C9A08EE, 0x0C9A57A0, 0x0C9A58C0, 0x0C9A5CBA, 0x0C9A60E0, 0x0C9A6230, 0x0C9A6300,
+  0x0C9A6420, 0x0C9A642C, 0x0C9A6488, 0x0C9A4E18, 0x0C9A0CC0, 0x0C9A4E80, 0x0C9A4F3C, 0x0C9A4F6A,
+  0x0C9A4F98, 0x0C9A5360, 0x0C9A5680, 0x0C9A25A0, 0x0C9A1240, 0x0C9A0960, 0x0C9A0780, 0x0C9A12E0,
+  0x0C9A52E2, 0x0C9A1BD4, 0x0C9A1640, 0x0C9A1880, 0x0C9A1A36,
+]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SST00.BIN)
+file = "extracted/fs/SST00.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8440, 0x0C9C8760, 0x0C9C87A0]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTCH01.BIN)
+file = "extracted/fs/SSTCH01.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C9580, 0x0C9C9A76, 0x0C9C9C80, 0x0C9C9AE0]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTCH02.BIN)
+file = "extracted/fs/SSTCH02.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8740, 0x0C9C9D82, 0x0C9C9E00, 0x0C9C9DA0]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTCH03.BIN)
+file = "extracted/fs/SSTCH03.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8540, 0x0C9C8D00, 0x0C9C9160, 0x0C9C8D60]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTCH04.BIN)
+file = "extracted/fs/SSTCH04.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9CB4C0, 0x0C9CB938, 0x0C9CBCC0, 0x0C9CB9A0]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTCH05.BIN)
+file = "extracted/fs/SSTCH05.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8800, 0x0C9CA4C2, 0x0C9CA720, 0x0C9CA520]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTEX01.BIN)
+file = "extracted/fs/SSTEX01.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8080, 0x0C9C81C0, 0x0C9C8340, 0x0C9C81CE]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTEX02.BIN)
+file = "extracted/fs/SSTEX02.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8080, 0x0C9C81C0, 0x0C9C8340, 0x0C9C81CE]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTEX03.BIN)
+file = "extracted/fs/SSTEX03.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8080, 0x0C9C81C0, 0x0C9C8340, 0x0C9C81CE]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTEX04.BIN)
+file = "extracted/fs/SSTEX04.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8080, 0x0C9C81F0, 0x0C9C83C0, 0x0C9C8240]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTEX05.BIN)
+file = "extracted/fs/SSTEX05.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8080, 0x0C9C81C0, 0x0C9C8340, 0x0C9C81CE]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTEX06.BIN)
+file = "extracted/fs/SSTEX06.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8080, 0x0C9C81C0, 0x0C9C8340, 0x0C9C81CE]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA01.BIN)
+file = "extracted/fs/SSTMA01.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8520, 0x0C9C8942, 0x0C9C8D20, 0x0C9C89A0]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA02.BIN)
+file = "extracted/fs/SSTMA02.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8760, 0x0C9C9600, 0x0C9C9800, 0x0C9C9660]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA03.BIN)
+file = "extracted/fs/SSTMA03.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8100, 0x0C9C8174, 0x0C9C83C0, 0x0C9C81E0]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA04.BIN)
+file = "extracted/fs/SSTMA04.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8220, 0x0C9C8294, 0x0C9C8480, 0x0C9C8300]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA05.BIN)
+file = "extracted/fs/SSTMA05.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C89E0, 0x0C9C8BBC, 0x0C9C8DC0, 0x0C9C8C00]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA06.BIN)
+file = "extracted/fs/SSTMA06.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C80C0, 0x0C9C83E0, 0x0C9C8460, 0x0C9C83EE]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA07.BIN)
+file = "extracted/fs/SSTMA07.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8940, 0x0C9C8BA6, 0x0C9C8CC0, 0x0C9C8C20]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA08.BIN)
+file = "extracted/fs/SSTMA08.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8440, 0x0C9C85A2, 0x0C9C8760, 0x0C9C85E0]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA09.BIN)
+file = "extracted/fs/SSTMA09.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8780, 0x0C9C8DDA, 0x0C9C9000, 0x0C9C8E40]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA10.BIN)
+file = "extracted/fs/SSTMA10.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C83A0, 0x0C9C84CE, 0x0C9C86A0, 0x0C9C8520]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA11.BIN)
+file = "extracted/fs/SSTMA11.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C80A0, 0x0C9C81E0, 0x0C9C8360, 0x0C9C81EE]
+overlay = true
+
+[[relocations]]  # Stage / challenge script overlay (SSTMA12.BIN)
+file = "extracted/fs/SSTMA12.BIN"
+dest = 0x8C9C8000
+entries = [0x0C9C8080, 0x0C9C81E0, 0x0C9C83A0, 0x0C9C81EE]
+overlay = true
+
+[functions]
+# Indirect call targets in 1ST_READ.BIN reached past VMU prompt (--suggest-config from start@600,a@900,start@1200)
+extra = [
+  0x0C058052,
+  0x0C05807E,
+  0x0C058140,
+  0x0C0E38EA,
+  0x0C0E38F4,
+  0x0C0E39D2,
+  0x0C0E39EE,
+  0x0C132814,
+  0x0C13285E,
+  0x0C1328F0,
+  0x0C1328FA,
+  0x0C132936,
+  0x0C1329AE,
+  0x0C132A42,
+  0x0C132A52,
+]
+
+# Phase 04 Twin-Stick / Mouse Aim Camera hooks inside GGAM.BIN (docs/findings/phase-04-camera.md).
+[hooks]
+"0x8C5A2460" = "player_move_turn_tick"
+"0x8C599BCA" = "camera_smooth_and_angles@entry"
+
+

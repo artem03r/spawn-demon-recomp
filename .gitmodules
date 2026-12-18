@@ -1,0 +1,4 @@
+[submodule "dreamcomp"]
+	path = dreamcomp
+	url = https://github.com/artem03r/dreamcomp.git
+	branch = fix/sh4-delay-slot-targets

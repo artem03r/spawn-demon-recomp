@@ -1,0 +1,270 @@
+/* Spawn: In the Demon's Hand PC Recomp — obsidian, hellfire crimson & necroplasm launcher & in-game overlay theme.
+   Linked after dreamcomp.rcss by MenuUi::load() when present in LAUNCHER_DIR.
+   RmlUi RCSS rules: dp units, 0..255 alpha in rgba(), no unsupported CSS3 properties. */
+
+body {
+	color: #e6ebf2;
+	background-color: #06060a;
+}
+body.ingame {
+	background-color: transparent;
+}
+
+/* ---- dark base beneath full-bleed cover art -------------------------------------------------- */
+.b0, .b1, .b2, .b3, .b4, .b5, .b6, .b7 {
+	background-color: transparent;
+}
+
+/* ---- optional full-bleed 16:9 key art (overrides dreamcomp.rcss #art box) -------------------- */
+#art {
+	position: absolute;
+	left: 0;
+	right: auto;
+	top: 0;
+	width: 100%;
+	height: 100%;
+}
+
+/* ---- launcher typography & focus states ----------------------------------------------------- */
+#launcher {
+	top: 12%;
+}
+#l-title {
+	color: #f4f7f5;
+	letter-spacing: 5dp;
+}
+#l-sub {
+	color: #d92638;
+	letter-spacing: 4dp;
+}
+#lmenu {
+	margin-top: 62dp;
+}
+.litem {
+	width: 340dp;
+	margin: 0 auto;
+	border-radius: 6dp;
+	color: #c2cad4;
+}
+.litem:hover {
+	color: #ffffff;
+}
+.litem:focus {
+	color: #ffffff;
+	background-color: rgba(56, 242, 118, 52);
+}
+#l-disc {
+	color: #9ba5b4;
+}
+#l-disc.ok {
+	color: #38f276;
+}
+#l-disc.bad {
+	color: #d92638;
+}
+#l-change {
+	color: #9ba5b4;
+}
+#l-change:hover, #l-change:focus {
+	color: #38f276;
+}
+#version {
+	color: #9ba5b4;
+}
+#l-hints {
+	color: #9ba5b4;
+}
+
+/* ---- settings panel (pre-game & in-game overlay) -------------------------------------------- */
+#panel {
+	background-color: rgba(6, 6, 10, 246);
+	border: 1dp #341820;
+}
+body.ingame #panel {
+	background-color: rgba(6, 6, 10, 232);
+}
+#ptabs {
+	border-bottom: 1dp #2a171e;
+}
+#pdesc {
+	border-left: 1dp #2a171e;
+}
+#pfoot {
+	border-top: 1dp #2a171e;
+}
+.ptab {
+	color: #8f98a6;
+}
+.ptab:hover {
+	color: #e6ebf2;
+}
+.ptab.active {
+	color: #ffffff;
+	border-bottom-color: #38f276;
+}
+.ptab:focus {
+	color: #ffffff;
+	background-color: rgba(56, 242, 118, 30);
+}
+.pclose:hover, .pclose:focus {
+	background-color: rgba(56, 242, 118, 40);
+	color: #ffffff;
+}
+.pquit {
+	color: #f07b87;
+	border: 2dp #4f1c25;
+}
+.pquit:hover {
+	background-color: rgba(217, 38, 56, 32);
+}
+.pquit:focus {
+	border-color: #d92638;
+	background-color: rgba(217, 38, 56, 54);
+	color: #ffffff;
+}
+
+.prow:focus, .prow.focusable:focus {
+	background-color: rgba(56, 242, 118, 26);
+	border-left-color: #38f276;
+}
+.prow.pending .plabel,
+.orow.pending .oname,
+#pending,
+#pdesc-note {
+	color: #7df9a6;
+}
+.prow.pending .pend,
+.orow.pending .pend {
+	background-color: #38f276;
+}
+.prow:focus .chev {
+	color: #38f276;
+}
+.pad-player {
+	background-color: #101714;
+	color: #38f276;
+}
+.badge {
+	background-color: #16141c;
+	color: #c2cad4;
+}
+
+.switch {
+	background-color: #1b1d26;
+}
+.switch.on {
+	background-color: #38f276;
+}
+.switch.on .knob {
+	background-color: #06060a;
+}
+.track {
+	background-color: #1b1d26;
+}
+.fill {
+	background-color: #38f276;
+}
+.inline-button {
+	background-color: #14161e;
+}
+.prow:focus .inline-button {
+	background-color: #38f276;
+	color: #06060a;
+}
+.mini:focus {
+	background-color: rgba(56, 242, 118, 30);
+	color: #38f276;
+}
+
+.button {
+	border-color: #2f2027;
+}
+.button:focus {
+	border-color: #38f276;
+	background-color: rgba(56, 242, 118, 32);
+	color: #ffffff;
+}
+.button.attention {
+	border-color: #38f276;
+	color: #7df9a6;
+}
+.button.secondary {
+	border-color: rgba(217, 38, 56, 204);
+	background-color: rgba(217, 38, 56, 16);
+	color: #f08a94;
+}
+.button.secondary:hover, .button.secondary:focus {
+	border-color: #d92638;
+	background-color: rgba(217, 38, 56, 72);
+	color: #ffffff;
+}
+.button.danger {
+	border-color: #4f1c25;
+	color: #f07b87;
+}
+.button.danger:focus {
+	border-color: #d92638;
+	background-color: rgba(217, 38, 56, 48);
+	color: #ffffff;
+}
+
+/* ---- option radio rows & controls ----------------------------------------------------------- */
+.opt.sel {
+	color: #ffffff;
+	border-bottom-color: #d92638;
+}
+.opt:focus {
+	color: #ffffff;
+	border-bottom-color: #38f276;
+}
+.opt.sel:focus {
+	border-bottom-color: #7df9a6;
+}
+.ctitle.rec {
+	color: #f05a68;
+}
+.cslot:focus {
+	border-color: #38f276;
+	background-color: rgba(56, 242, 118, 26);
+	color: #ffffff;
+}
+.cslot.rec {
+	border-color: #d92638;
+}
+.brec {
+	background-color: #d92638;
+}
+.ctrash {
+	border: 1dp rgba(217, 38, 56, 204);
+	background-color: rgba(217, 38, 56, 16);
+}
+.ctrash:hover, .ctrash:focus {
+	border-color: #d92638;
+	background-color: rgba(217, 38, 56, 77);
+	color: #ffffff;
+}
+.ctoggle {
+	border: 2dp #38f276;
+}
+.ctoggle .tg.on {
+	background-color: #38f276;
+	color: #06060a;
+}
+.ctoggle:hover {
+	background-color: rgba(56, 242, 118, 45);
+}
+.ctoggle:focus {
+	border-color: #7df9a6;
+}
+
+/* ---- modals & scrollbars -------------------------------------------------------------------- */
+#modal {
+	background-color: rgba(8, 8, 13, 248);
+	border: 1dp #341820;
+}
+.mtitle {
+	color: #f05a68;
+}
+scrollbarvertical sliderbar {
+	background-color: #2b2029;
+}
