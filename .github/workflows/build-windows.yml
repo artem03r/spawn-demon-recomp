@@ -67,6 +67,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_C_COMPILER=clang-cl `
             -DCMAKE_CXX_COMPILER=clang-cl `
+            -DCMAKE_CXX_FLAGS="/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" `
             -DDREAM_BUILD_TESTS=ON `
             -DDREAM_RENDERER=OFF `
             -DWITH_LZMA_ASM=OFF
@@ -75,4 +76,4 @@ jobs:
         run: cmake --build build-ci --parallel
 
       - name: Run engine unit tests
-        run: ctest --test-dir build-ci --output-on-failure -R "unit|translator.version|translator.programs"
+        run: ctest --test-dir build-ci/engine --output-on-failure -R "unit|translator.version|translator.programs"
