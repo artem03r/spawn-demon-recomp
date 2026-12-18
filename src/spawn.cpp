@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 
+#include "dream/render/input.h"
 #include "dream/runtime/host_ext.h"
 #include "dream/runtime/system.h"
 #include "dreamcomp/hook.h"
@@ -28,10 +29,27 @@ constexpr float kMaxAspect = 32.0f / 9.0f;
 // Verified GGAM.BIN / 1ST_READ.BIN camera, entity, and state guard addresses:
 constexpr std::uint32_t kGameMgrPtrAddr = 0x0C458004u;
 constexpr std::uint32_t kGameMgrCutsceneOff = 0x44u;
-constexpr std::uint32_t kCamVp0PosAddr = 0x0C5FA0DCu + 0x0114u;  // cam[0].target_pos
+constexpr std::uint32_t kCamVp0BaseAddr = 0x0C5FA0DCu;
+constexpr std::uint32_t kCamTargetPosOff = 0x0114u;
+constexpr std::uint32_t kCamCurPosOff = 0x0124u;
+constexpr std::uint32_t kCamTargetLookOff = 0x0144u;
+constexpr std::uint32_t kCamCurLookOff = 0x0154u;
+constexpr std::uint32_t kCamYawOff = 0x0180u;
+constexpr std::uint32_t kCamVp0PosAddr = kCamVp0BaseAddr + kCamTargetPosOff;  // cam[0].target_pos
+constexpr float kBamsToRad = 6.283185307179586f / 65536.0f;
+constexpr std::uint32_t kActivePeriphPtrAddr = 0x0C206084u;
 constexpr std::uint32_t kStateByteAddr = 0x0CFE016Fu;
 constexpr std::uint32_t kFadeLockAddr = 0x0CFE03D0u;
 constexpr std::uint32_t kPauseByteAddr = 0x0CFE21E3u;
+
+// PDS_PERIPHERAL offsets (52-byte struct from 1ST_READ.BIN 0x8C0D2748 / 0x8C0242E2).
+constexpr std::uint32_t kPeriphIdOff = 0x00u;
+constexpr std::uint32_t kPeriphSupportOff = 0x04u;
+constexpr std::uint32_t kPeriphX1Off = 0x1Cu;
+constexpr std::uint32_t kPeriphY1Off = 0x1Eu;
+constexpr std::uint32_t kPeriphSupportX1 = 0x00040000u;
+constexpr std::uint32_t kPeriphSupportY1 = 0x00080000u;
+constexpr std::int32_t kAnalogDirDeadzone = 40;
 
 constexpr std::uint32_t kEntActiveOff = 0x0000u;
 constexpr std::uint32_t kEntYawOff = 0x0070u;
@@ -96,6 +114,18 @@ void sync_mouse_to_stick(bool enabled) noexcept {
     }
 }
 
+void rotate_cam_xz(dream::Memory& m, std::uint32_t pos_addr, std::uint32_t look_addr,
+                   float angle_rad) {
+    const float lx = dreamcomp::read_f32(m, look_addr + 0x00u);
+    const float lz = dreamcomp::read_f32(m, look_addr + 0x08u);
+    const float dx = dreamcomp::read_f32(m, pos_addr + 0x00u) - lx;
+    const float dz = dreamcomp::read_f32(m, pos_addr + 0x08u) - lz;
+    const float c = std::cos(angle_rad);
+    const float s = std::sin(angle_rad);
+    dreamcomp::write_f32(m, pos_addr + 0x00u, lx + (dx * c - dz * s));
+    dreamcomp::write_f32(m, pos_addr + 0x08u, lz + (dx * s + dz * c));
+}
+
 std::uint32_t float_bits(float v) noexcept {
     std::uint32_t u = 0;
     std::memcpy(&u, &v, sizeof(u));
@@ -147,6 +177,44 @@ void on_port_vblank(dream::System&, dreamcomp::Settings& settings) {
     sync_mouse_to_stick(g_cam.enabled && g_cam.active_ttl > 0u);
 }
 
+dream::render::DeviceBindings spawn_wasd_mouse_preset() {
+    using dream::render::BindSource;
+    using dream::render::Binding;
+    using dream::render::PadControl;
+
+    dream::render::DeviceBindings d;
+    auto key = [](const char* name) { return Binding{BindSource::Key, name, 1}; };
+    auto mouse = [](const char* name) { return Binding{BindSource::MouseButton, name, 1}; };
+
+    d[PadControl::StickUp] = key("W");
+    d.slot(PadControl::StickUp, 1) = key("Up");
+    d[PadControl::StickDown] = key("S");
+    d.slot(PadControl::StickDown, 1) = key("Down");
+    d[PadControl::StickLeft] = key("A");
+    d.slot(PadControl::StickLeft, 1) = key("Left");
+    d[PadControl::StickRight] = key("D");
+    d.slot(PadControl::StickRight, 1) = key("Right");
+
+    d[PadControl::Up] = key("Up");
+    d[PadControl::Down] = key("Down");
+    d[PadControl::Left] = key("Left");
+    d[PadControl::Right] = key("Right");
+
+    // Spawn Type A defaults (0x0CFF9000):
+    //   X (0x0200) = Attack / Fire, A (0x0100) = Jump, B (0x0080) = Item / Sub-weapon,
+    //   L / Y (0x0040) = Camera center / Lock-off, R (0x0300) = Jump + Attack shortcut.
+    // Every mouse button is assigned to exactly one Dreamcast control so LMB fires without jumping.
+    d[PadControl::X] = mouse("left");
+    d[PadControl::A] = key("Space");
+    d[PadControl::B] = key("Left Shift");
+    d[PadControl::Y] = key("Q");
+    d[PadControl::LeftTrigger] = mouse("right");
+    d[PadControl::RightTrigger] = key("E");
+    d.slot(PadControl::RightTrigger, 1) = key("Right Ctrl");
+    d[PadControl::Start] = key("Return");
+    return d;
+}
+
 const dreamcomp::PortInfo kInfo = [] {
     dreamcomp::PortInfo p;
     p.id = "spawn";
@@ -154,6 +222,7 @@ const dreamcomp::PortInfo kInfo = [] {
     p.players = 4;
     p.show_mods = false;
     p.independent_aim = true;
+    p.wasd_mouse_preset = &spawn_wasd_mouse_preset;
 
     p.widescreen = &apply_widescreen;
     p.widescreen_anamorphic = true;
@@ -177,18 +246,42 @@ dreamcomp::RegisterPort g_register(kInfo);
 
 }  // namespace
 
-DC_HOOK_ENTRY(player_move_turn_tick) {
-    g_cam.active_p1_entity = 0u;
-    if (g_cam.enabled && is_gameplay_active(m) && is_human_p1(m, c.r[4]))
-        g_cam.active_p1_entity = c.r[4];
-    return false;
+DC_HOOK_EXIT(pad_pack_analog) {
+    const std::uint32_t periph = m.read32(kActivePeriphPtrAddr);
+    if (!is_valid_ram_ptr(periph) || m.read32(periph + kPeriphIdOff) == 0u)
+        return;
+
+    const std::uint32_t support = m.read32(periph + kPeriphSupportOff);
+    if ((support & (kPeriphSupportX1 | kPeriphSupportY1)) == 0u)
+        return;
+
+    const std::int32_t x1 = (support & kPeriphSupportX1)
+                                ? static_cast<std::int16_t>(m.read16(periph + kPeriphX1Off))
+                                : 0;
+    const std::int32_t y1 = (support & kPeriphSupportY1)
+                                ? static_cast<std::int16_t>(m.read16(periph + kPeriphY1Off))
+                                : 0;
+
+    std::uint32_t dir_bits = 0u;
+    if (y1 < -kAnalogDirDeadzone)
+        dir_bits |= 0x2000u;  // Up
+    else if (y1 > kAnalogDirDeadzone)
+        dir_bits |= 0x1000u;  // Down
+    if (x1 < -kAnalogDirDeadzone)
+        dir_bits |= 0x0800u;  // Left
+    else if (x1 > kAnalogDirDeadzone)
+        dir_bits |= 0x0400u;  // Right
+
+    c.r[0] = (c.r[0] & 0xFFFFu) | dir_bits;
 }
 
-DC_HOOK_EXIT(player_move_turn_tick) {
-    const std::uint32_t p1 = g_cam.active_p1_entity;
+DC_HOOK_ENTRY(player_move_turn_tick) {
     g_cam.active_p1_entity = 0u;
-    if (!g_cam.enabled || !is_valid_ram_ptr(p1))
-        return;
+    if (!g_cam.enabled || !is_gameplay_active(m) || !is_human_p1(m, c.r[4]))
+        return false;
+
+    const std::uint32_t p1 = c.r[4];
+    g_cam.active_p1_entity = p1;
 
     const bool was_active = g_cam.active_ttl > 0u;
     g_cam.active_ttl = 2u;
@@ -196,12 +289,11 @@ DC_HOOK_EXIT(player_move_turn_tick) {
 
     auto& hc = dream::host::host_controls();
     if (!hc.consume_aim)
-        return;
+        return false;
 
-    // Always consume aim deltas while gameplay is active so movement never builds up during lock-on.
-    const auto aim = hc.consume_aim();
-    if (!was_active || m.read32(p1 + kEntLockTargetOff) != 0u)
-        return;
+    const dream::host::AimInput aim = hc.consume_aim();
+    if (!was_active)
+        return false;
 
     float delta_bams = 0.0f;
     float pitch_delta = 0.0f;
@@ -231,14 +323,37 @@ DC_HOOK_EXIT(player_move_turn_tick) {
 
     if (delta_bams != 0.0f) {
         const std::int32_t step = static_cast<std::int32_t>(std::lround(delta_bams));
-        const std::uint32_t yaw =
-            static_cast<std::uint32_t>(static_cast<std::int32_t>(m.read32(p1 + kEntYawOff)) + step) &
-            0xFFFFu;
-        m.write32(p1 + kEntYawOff, yaw);
-        m.write32(p1 + kEntTargetYawOff, yaw);
+        if (step != 0) {
+            if (m.read32(p1 + kEntLockTargetOff) != 0u)
+                m.write32(p1 + kEntLockTargetOff, 0u);
+            const std::uint32_t new_yaw =
+                static_cast<std::uint32_t>(static_cast<std::int32_t>(m.read32(p1 + kEntYawOff)) +
+                                           step) &
+                0xFFFFu;
+            const std::uint32_t new_tyaw =
+                static_cast<std::uint32_t>(
+                    static_cast<std::int32_t>(m.read32(p1 + kEntTargetYawOff)) + step) &
+                0xFFFFu;
+            m.write32(p1 + kEntYawOff, new_yaw);
+            m.write32(p1 + kEntTargetYawOff, new_tyaw);
+
+            const std::uint32_t new_cyaw =
+                static_cast<std::uint32_t>(
+                    static_cast<std::int32_t>(m.read32(kCamVp0BaseAddr + kCamYawOff)) - step) &
+                0xFFFFu;
+            m.write32(kCamVp0BaseAddr + kCamYawOff, new_cyaw);
+
+            const float cam_rot_rad = -static_cast<float>(step) * kBamsToRad;
+            rotate_cam_xz(m, kCamVp0BaseAddr + kCamTargetPosOff,
+                          kCamVp0BaseAddr + kCamTargetLookOff, cam_rot_rad);
+            rotate_cam_xz(m, kCamVp0BaseAddr + kCamCurPosOff,
+                          kCamVp0BaseAddr + kCamCurLookOff, cam_rot_rad);
+        }
     }
     if (pitch_delta != 0.0f)
         g_cam.pitch_bias_y = std::clamp(g_cam.pitch_bias_y + pitch_delta, -35.0f, 35.0f);
+
+    return false;
 }
 
 DC_HOOK_ENTRY(camera_smooth_and_angles) {

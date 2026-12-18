@@ -261,9 +261,11 @@ extra = [
   0x0C132A52,
 ]
 
-# Phase 04 Twin-Stick / Mouse Aim Camera hooks inside GGAM.BIN (docs/findings/phase-04-camera.md).
+# Phase 04 Twin-Stick / Mouse Aim Camera hooks inside GGAM.BIN (docs/findings/phase-04-camera.md)
+# + Left analog stick -> D-Pad directional packing in 1ST_READ.BIN (0x8C0242E2).
 [hooks]
-"0x8C5A2460" = "player_move_turn_tick"
+"0x8C0242E2" = "pad_pack_analog@exit"
+"0x8C5A2460" = "player_move_turn_tick@entry"
 "0x8C599BCA" = "camera_smooth_and_angles@entry"
 
 
