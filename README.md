@@ -11,10 +11,10 @@ A clean-room static recompilation of **Spawn: In the Demon's Hand** (Capcom, USA
 ## Features & Architecture
 
 - **Static SH-4 Recompilation & External Overlays:** Translates `1ST_READ.BIN` plus 29 fixed-base SH-4 overlays (`MOVIE.BIN`, `GGAM.BIN`, `GEND.BIN`, `EFFMAIN.BIN`, `SST_BASE.BIN`, and 24 `SST*.BIN` stage overlays) to native x86-64 C++ via `dreamcomp` and `clang-cl` + Ninja (`0` untranslated fixed-overlay calls, `2.4x` real-time headless throughput across 5495 gameplay frames).
-- **Vulkan 1.3 Renderer & True 16:9 Hor+ Widescreen:** Hardware-accelerated PowerVR2 (PVR) rendering with 1x–8x internal resolution scaling, Sofdec YUV422 FMV decoding (`TEXT_CONTROL` stride + UV normalization), guarded `njSetAspect` Hor+ widescreen (`0x8C017C58` / `0x8C017F20` up to 32:9), and HUD layout anchoring (`F2` / `F3`).
+- **Vulkan 1.3 Renderer & True 16:9 Hor+ Widescreen:** Hardware-accelerated PowerVR2 (PVR) rendering with 1x–8x internal resolution scaling, Sofdec YUV422 FMV decoding (`TEXT_CONTROL` stride + UV normalization), content-hashed `TextureCache` + 64-entry `VkImage` recycle pool + IEEE-754 fast fog table (`p90` 13.06 ms at 3x combat), guarded `njSetAspect` Hor+ widescreen (`0x8C017C58` / `0x8C017F20` up to 32:9), and HUD layout anchoring (`F2` / `F3`).
 - **Phase 02 Verified Audio & VMU Saves:** Full AICA `DTPK` SFX and CRI `ADX` music/voice playback verified without clipping across menus and live 3D combat, plus automatic VMU system-file creation and load support.
 - **RmlUi Launcher & In-Game Overlay:** Custom full-bleed dark obsidian, hellfire crimson, and necroplasm emerald launcher (`--launcher`) and live in-game Options Menu (`F1` / `Escape` / gamepad `Select`), plus HUD anchor editor (`F2` outlines / `F3` list).
-- **Twin-Stick / Mouse Aim Camera & 4-Player Local Support:** Full 4-port Maple SDL3 gamepad support plus rebindable Keyboard & Mouse controls with optional Twin-Stick / Mouse Aim Camera (`twin_stick_camera = 1` default): `WASD` / Left Stick moves while **Mouse X/Y** (`Alt+M` capture toggle) or **Right Stick** orbits the camera horizontally with bounded vertical pitch bias, auto-yielding during enemy lock-on. Set `twin_stick_camera = 0` (or select **Classic** in RecompLauncher) to revert to original Dreamcast trigger/D-pad turning.
+- **Twin-Stick / Mouse Aim Camera, Analog Movement & 4-Player Local Support:** Full 4-port Maple SDL3 gamepad support with **Left Analog Stick** movement mapped via `pad_pack_analog`, non-overlapping Spawn **`WASD + Mouse`** preset (`LMB` = Fire/Attack `X`, `Space` = Jump `A`, `RMB` = Lock-off/Camera `L`, `Shift` = Item `B`, `Q` = `Y`, `E` = `R`), and optional Twin-Stick / Mouse Aim Camera (`twin_stick_camera = 1` default): `WASD` / Left Stick / D-Pad runs while **Mouse X/Y** (`Alt+M` capture toggle) or **Right Stick** simultaneously orbits the camera horizontally with bounded vertical pitch bias (auto-clearing combat lock-on when manual aim moves). Set `twin_stick_camera = 0` (or select **Classic** in RecompLauncher) to revert to original Dreamcast trigger/D-pad turning.
 
 ---
 
@@ -72,9 +72,9 @@ When launched through **RecompLauncher**, settings and VMU saves are stored in t
 | `Alt+M` | Toggle relative mouse capture in game when **Mouse aim** is enabled |
 | `Alt+Enter` | Toggle borderless fullscreen |
 
-In **Controls -> Edit Profile**, you can bind individual keyboard keys, mouse buttons, or controller inputs across up to 4 local player ports, enable **Mouse aim**, or use the **`WASD + Mouse`** preset:
+In **Controls -> Edit Profile**, you can bind individual keyboard keys, mouse buttons, or controller inputs across up to 4 local player ports, enable **Mouse aim**, or click **`WASD + Mouse`** for Spawn's non-overlapping preset (`LMB` Fire/Attack `X`, `Space` Jump `A`, `RMB` Lock-off/Camera `L`, `Shift` Item `B`, `Q` `Y`, `E` `R`, `WASD` Move):
 
-- **Twin-Stick / Mouse Camera (`twin_stick_camera = 1`, default):** `WASD` or Left Stick moves the character, while **Mouse** (when **Mouse aim** is On; `Alt+M` toggles capture) or **Right Stick** turns the character/camera horizontally and applies bounded vertical pitch bias. Camera input automatically yields whenever enemy lock-on is active.
+- **Twin-Stick / Mouse Camera (`twin_stick_camera = 1`, default):** `WASD`, Left Analog Stick, or D-Pad moves the character while **Mouse** (when **Mouse aim** is On; `Alt+M` toggles capture) or **Right Stick** simultaneously turns the character/camera horizontally and applies bounded vertical pitch bias (clearing combat auto-lock while aiming manually).
 - **Classic Dreamcast Aim Mode:** Set `twin_stick_camera = 0` in `settings.ini` (or pass `--set twin_stick_camera=0`) to disable the camera hook and revert to original Dreamcast trigger/D-pad turning.
 
 ---
