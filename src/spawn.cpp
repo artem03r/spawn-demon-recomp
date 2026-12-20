@@ -30,12 +30,24 @@ constexpr float kMaxAspect = 32.0f / 9.0f;
 constexpr std::uint32_t kGameMgrPtrAddr = 0x0C458004u;
 constexpr std::uint32_t kGameMgrCutsceneOff = 0x44u;
 constexpr std::uint32_t kCamVp0BaseAddr = 0x0C5FA0DCu;
+constexpr std::uint32_t kCamModeOff = 0x000Au;
+constexpr std::uint32_t kCamEntityOff = 0x001Cu;
 constexpr std::uint32_t kCamTargetPosOff = 0x0114u;
 constexpr std::uint32_t kCamCurPosOff = 0x0124u;
 constexpr std::uint32_t kCamTargetLookOff = 0x0144u;
 constexpr std::uint32_t kCamCurLookOff = 0x0154u;
 constexpr std::uint32_t kCamYawOff = 0x0180u;
 constexpr std::uint32_t kCamVp0PosAddr = kCamVp0BaseAddr + kCamTargetPosOff;  // cam[0].target_pos
+
+// Live unlock bitfields (1ST_READ.BIN fn_0c013cc0 / fn_0c013ba0) and VMU mirror (SPAWNTDH.SYS).
+// Neither fn_0c0139e0 nor fn_0c013a62 copies 0x0CFE01B4/B8 back to 0x0CFF9090/94, so live RAM
+// writes remain non-destructive and never alter the player's saved VMU progression.
+constexpr std::uint32_t kLiveUnlockLoAddr = 0x0CFE01B4u;
+constexpr std::uint32_t kLiveUnlockHiAddr = 0x0CFE01B8u;
+constexpr std::uint32_t kVmuUnlockLoAddr = 0x0CFF9090u;
+constexpr std::uint32_t kVmuUnlockHiAddr = 0x0CFF9094u;
+constexpr std::uint32_t kUnlockLoAllMask = 0x00000FFFu;
+constexpr std::uint32_t kUnlockHiAllMask = 0x00FFFFFFu;
 constexpr float kBamsToRad = 6.283185307179586f / 65536.0f;
 constexpr std::uint32_t kActivePeriphPtrAddr = 0x0C206084u;
 constexpr std::uint32_t kStateByteAddr = 0x0CFE016Fu;
@@ -58,16 +70,28 @@ constexpr std::uint32_t kEntLockTargetOff = 0x00D8u;
 constexpr std::uint32_t kEntTargetYawOff = 0x01D0u;
 constexpr std::uint32_t kEntAiFlag2Off = 0x01D5u;
 constexpr std::uint32_t kEntAiFlag1Off = 0x0691u;
+constexpr std::uint32_t kEntWallFlagOff = 0x0722u;
+constexpr std::uint8_t kEntWallFlagMode1Bit = 0x04u;
 constexpr std::uint32_t kEntInputLockOff = 0x0782u;
 
 struct CameraAimState {
     bool enabled = true;
+    bool vertical_camera = false;
     bool invert_y = false;
+    float zoom_scale = 1.0f;
+    bool unlock_all = false;
+    bool unlock_all_applied = false;
     bool synced_mouse_to_stick = false;
     bool last_mouse_to_stick = true;
     std::uint32_t active_p1_entity = 0;
     std::uint32_t active_ttl = 0;
     float pitch_bias_y = 0.0f;
+    // Snapshot of unscaled/unbiased target_pos and target_lookat across fn_0c599bca so Mode 1
+    // (which carries target_pos over across frames) never compounds zoom or pitch bias.
+    bool restore_targets = false;
+    std::uint32_t restore_pos_addr = 0;
+    float saved_target_pos[3] = {0.0f, 0.0f, 0.0f};
+    float saved_target_look[3] = {0.0f, 0.0f, 0.0f};
 };
 
 CameraAimState g_cam;
@@ -160,16 +184,67 @@ void apply_widescreen(dream::System& sys, float aspect) {
         s_last_written_bits = target_bits;
 }
 
+float parse_camera_zoom(const std::string& preset) noexcept {
+    if (preset == "close")
+        return 0.80f;
+    if (preset == "far")
+        return 1.25f;
+    if (preset == "wide")
+        return 1.50f;
+    return 1.00f;
+}
+
+void scale_cam_from_look(dream::Memory& m, std::uint32_t pos_addr, std::uint32_t look_addr,
+                         float scale) {
+    if (scale == 1.0f)
+        return;
+    for (std::uint32_t off : {0x00u, 0x04u, 0x08u}) {
+        const float l = dreamcomp::read_f32(m, look_addr + off);
+        const float p = dreamcomp::read_f32(m, pos_addr + off);
+        dreamcomp::write_f32(m, pos_addr + off, l + (p - l) * scale);
+    }
+}
+
+void apply_unlock_all(dream::Memory& m) {
+    const std::uint32_t vmu_lo = m.read32(kVmuUnlockLoAddr);
+    if ((vmu_lo & kUnlockLoAllMask) != kUnlockLoAllMask)
+        return;  // VMU/save struct not initialized yet (early boot / CRT0)
+    if (g_cam.unlock_all) {
+        const std::uint32_t cur_lo = m.read32(kLiveUnlockLoAddr);
+        const std::uint32_t cur_hi = m.read32(kLiveUnlockHiAddr);
+        const std::uint32_t want_lo = cur_lo | kUnlockLoAllMask;
+        const std::uint32_t want_hi = cur_hi | kUnlockHiAllMask;
+        if (cur_lo != want_lo)
+            m.write32(kLiveUnlockLoAddr, want_lo);
+        if (cur_hi != want_hi)
+            m.write32(kLiveUnlockHiAddr, want_hi);
+        g_cam.unlock_all_applied = true;
+    } else if (g_cam.unlock_all_applied) {
+        m.write32(kLiveUnlockLoAddr, vmu_lo);
+        m.write32(kLiveUnlockHiAddr, m.read32(kVmuUnlockHiAddr));
+        g_cam.unlock_all_applied = false;
+    }
+}
+
 void on_port_start(dream::System&, dreamcomp::Settings& settings) {
     g_cam = CameraAimState{};
     g_cam.enabled = settings.get_bool("twin_stick_camera", true);
+    g_cam.vertical_camera = settings.get_bool("vertical_camera", false);
     g_cam.invert_y = settings.get_bool("invert_y", false);
+    g_cam.zoom_scale = parse_camera_zoom(settings.get("camera_zoom", "default"));
+    g_cam.unlock_all = settings.get_bool("unlock_all_characters", false);
     sync_mouse_to_stick(false);
 }
 
-void on_port_vblank(dream::System&, dreamcomp::Settings& settings) {
+void on_port_vblank(dream::System& sys, dreamcomp::Settings& settings) {
     g_cam.enabled = settings.get_bool("twin_stick_camera", true);
+    g_cam.vertical_camera = settings.get_bool("vertical_camera", false);
+    if (!g_cam.vertical_camera)
+        g_cam.pitch_bias_y = 0.0f;
     g_cam.invert_y = settings.get_bool("invert_y", false);
+    g_cam.zoom_scale = parse_camera_zoom(settings.get("camera_zoom", "default"));
+    g_cam.unlock_all = settings.get_bool("unlock_all_characters", false);
+    apply_unlock_all(sys.memory);
     if (g_cam.active_ttl > 0u) {
         --g_cam.active_ttl;
         if (g_cam.active_ttl == 0u) {
@@ -225,6 +300,9 @@ const dreamcomp::PortInfo kInfo = [] {
     p.players = 4;
     p.show_mods = false;
     p.independent_aim = true;
+    p.vertical_camera_option = true;
+    p.camera_zoom = true;
+    p.unlock_all_characters = true;
     p.default_fps = "60";
     p.wasd_mouse_preset = &spawn_wasd_mouse_preset;
 
@@ -243,6 +321,7 @@ const dreamcomp::PortInfo kInfo = [] {
     p.hud.full_width = 600.0f;
     p.hud.polygons = true;
     p.hud.polygon_min_z = 0.06f;
+    p.hud.packed_polygons_only = true;
     p.hud.backdrop_cover = 0.6f;
     p.hud.allow_edges = false;
 
@@ -359,22 +438,86 @@ DC_HOOK_ENTRY(player_move_turn_tick) {
                           kCamVp0BaseAddr + kCamCurLookOff, cam_rot_rad);
         }
     }
-    if (g_cam.invert_y)
-        pitch_delta = -pitch_delta;
-    if (pitch_delta != 0.0f)
-        g_cam.pitch_bias_y = std::clamp(g_cam.pitch_bias_y + pitch_delta, -35.0f, 35.0f);
+    if (!g_cam.vertical_camera) {
+        g_cam.pitch_bias_y = 0.0f;
+    } else {
+        if (g_cam.invert_y)
+            pitch_delta = -pitch_delta;
+        if (pitch_delta != 0.0f)
+            g_cam.pitch_bias_y = std::clamp(g_cam.pitch_bias_y + pitch_delta, -35.0f, 35.0f);
+    }
 
     return false;
 }
 
-DC_HOOK_ENTRY(camera_smooth_and_angles) {
-    if (g_cam.enabled && g_cam.active_ttl > 0u &&
-        (c.r[4] & 0x1FFFFFFFu) == (kCamVp0PosAddr & 0x1FFFFFFFu) &&
-        is_gameplay_active(m) && g_cam.pitch_bias_y != 0.0f) {
-        dreamcomp::write_f32(m, c.r[4] + 0x04u,
-                             dreamcomp::read_f32(m, c.r[4] + 0x04u) - g_cam.pitch_bias_y);
-        dreamcomp::write_f32(m, c.r[4] + 0x34u,
-                             dreamcomp::read_f32(m, c.r[4] + 0x34u) + g_cam.pitch_bias_y);
+DC_HOOK_ENTRY(camera_mode0_wall_clamp) {
+    // r4 = table_idx, r5 = Camera*. Scale P1's Mode 0 desired offset around look-at BEFORE
+    // fn_0c59a744 wall pull-in and the +105.0f floor clamp run. Guard substate <= 2 so we only
+    // scale on paths where fn_0c59ab0c freshly rebuilt target_pos via fn_0c59a280.
+    if (g_cam.zoom_scale != 1.0f &&
+        (c.r[5] & 0x1FFFFFFFu) == (kCamVp0BaseAddr & 0x1FFFFFFFu) &&
+        m.read8(c.r[5] + 0x02u) <= 2u && is_gameplay_active(m)) {
+        scale_cam_from_look(m, c.r[5] + kCamTargetPosOff, c.r[5] + kCamTargetLookOff,
+                            g_cam.zoom_scale);
     }
     return false;
+}
+
+DC_HOOK_ENTRY(camera_smooth_and_angles) {
+    g_cam.restore_targets = false;
+    if ((c.r[4] & 0x1FFFFFFFu) != (kCamVp0PosAddr & 0x1FFFFFFFu) || !is_gameplay_active(m))
+        return false;
+
+    const std::uint32_t pos_addr = c.r[4];
+    const std::uint32_t look_addr = pos_addr + (kCamTargetLookOff - kCamTargetPosOff);
+
+    // Mode 1 (lock-on, fn_0c59af60) carries target_pos over across frames rather than rebuilding
+    // it from a table like Mode 0. Scaling target_pos without restoring it on exit compounds
+    // zoom^N every frame until fn_0c59cf80 / 0x0C59BD3C clamps it and oscillates the view.
+    float mode1_scale = 1.0f;
+    if (g_cam.zoom_scale != 1.0f && m.read16(kCamVp0BaseAddr + kCamModeOff) == 1u) {
+        mode1_scale = g_cam.zoom_scale;
+        const std::uint32_t ent = m.read32(kCamVp0BaseAddr + kCamEntityOff);
+        if (mode1_scale > 1.0f && is_valid_ram_ptr(ent) &&
+            (m.read8(ent + kEntWallFlagOff) & kEntWallFlagMode1Bit) != 0u) {
+            mode1_scale = 1.0f;
+        }
+    }
+
+    const bool apply_pitch =
+        g_cam.enabled && g_cam.vertical_camera && g_cam.active_ttl > 0u &&
+        g_cam.pitch_bias_y != 0.0f;
+    if (mode1_scale == 1.0f && !apply_pitch)
+        return false;
+
+    g_cam.restore_targets = true;
+    g_cam.restore_pos_addr = pos_addr;
+    for (int i = 0; i < 3; ++i) {
+        const std::uint32_t off = static_cast<std::uint32_t>(i * 4);
+        g_cam.saved_target_pos[i] = dreamcomp::read_f32(m, pos_addr + off);
+        g_cam.saved_target_look[i] = dreamcomp::read_f32(m, look_addr + off);
+    }
+
+    if (mode1_scale != 1.0f)
+        scale_cam_from_look(m, pos_addr, look_addr, mode1_scale);
+    if (apply_pitch) {
+        dreamcomp::write_f32(m, pos_addr + 0x04u,
+                             dreamcomp::read_f32(m, pos_addr + 0x04u) - g_cam.pitch_bias_y);
+        dreamcomp::write_f32(m, look_addr + 0x04u,
+                             dreamcomp::read_f32(m, look_addr + 0x04u) + g_cam.pitch_bias_y);
+    }
+    return false;
+}
+
+DC_HOOK_EXIT(camera_smooth_and_angles) {
+    if (!g_cam.restore_targets)
+        return;
+    const std::uint32_t pos_addr = g_cam.restore_pos_addr;
+    const std::uint32_t look_addr = pos_addr + (kCamTargetLookOff - kCamTargetPosOff);
+    for (int i = 0; i < 3; ++i) {
+        const std::uint32_t off = static_cast<std::uint32_t>(i * 4);
+        dreamcomp::write_f32(m, pos_addr + off, g_cam.saved_target_pos[i]);
+        dreamcomp::write_f32(m, look_addr + off, g_cam.saved_target_look[i]);
+    }
+    g_cam.restore_targets = false;
 }

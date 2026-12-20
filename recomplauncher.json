@@ -51,7 +51,10 @@
         "hud_layout": "center",
         "rumble": "100",
         "twin_stick_camera": "true",
+        "vertical_camera": "false",
         "invert_y": "false",
+        "camera_zoom": "default",
+        "unlock_all_characters": "false",
         "volume": "100",
         "clip": "hard"
       }
@@ -203,6 +206,17 @@
       "defaults": { "twin_stick_camera": "true" }
     },
     {
+      "id": "vertical_camera",
+      "label": "Vertical Camera",
+      "help": "Allows vertical look with the right analogue stick and mouse. Off locks the view to horizontal turning only.",
+      "group": "Controls",
+      "choices": [
+        { "label": "Off (Horizontal Only)", "set": { "vertical_camera": "false" } },
+        { "label": "On", "set": { "vertical_camera": "true" } }
+      ],
+      "defaults": { "vertical_camera": "false" }
+    },
+    {
       "id": "invert_y",
       "label": "Invert Y-Axis (Camera)",
       "help": "Reverses vertical camera look for the right analogue stick and mouse view.",
@@ -212,6 +226,31 @@
         { "label": "On", "set": { "invert_y": "true" } }
       ],
       "defaults": { "invert_y": "false" }
+    },
+    {
+      "id": "camera_zoom",
+      "label": "Camera Zoom",
+      "help": "Third-person camera distance preset (Close 0.80x, Default 1.00x, Far 1.25x, Wide 1.50x). Applied before wall collision; press V or R3 in game to cycle live.",
+      "group": "General",
+      "choices": [
+        { "label": "Close (0.80x)", "set": { "camera_zoom": "close" } },
+        { "label": "Default (1.00x)", "set": { "camera_zoom": "default" } },
+        { "label": "Far (1.25x)", "set": { "camera_zoom": "far" } },
+        { "label": "Wide (1.50x)", "set": { "camera_zoom": "wide" } }
+      ],
+      "defaults": { "camera_zoom": "default" }
+    },
+    {
+      "id": "unlock_all_characters",
+      "label": "Unlock All Characters",
+      "help": "Non-destructively unlocks the full playable roster in live RAM without modifying your VMU save file. Turn Off to restore real VMU progression.",
+      "group": "General",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "unlock_all_characters": "false" } },
+        { "label": "On", "set": { "unlock_all_characters": "true" } }
+      ],
+      "defaults": { "unlock_all_characters": "false" }
     }
   ],
   "actions": [

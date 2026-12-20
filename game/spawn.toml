@@ -266,6 +266,7 @@ extra = [
 [hooks]
 "0x8C0242E2" = "pad_pack_analog@exit"
 "0x8C5A2460" = "player_move_turn_tick@entry"
-"0x8C599BCA" = "camera_smooth_and_angles@entry"
+"0x8C59A8C0" = "camera_mode0_wall_clamp@entry"
+"0x8C599BCA" = "camera_smooth_and_angles"
 
 
