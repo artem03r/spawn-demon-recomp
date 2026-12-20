@@ -45,12 +45,13 @@
         "scale": "2",
         "aspect": "expanded",
         "fullscreen": "false",
-        "fps": "auto",
+        "fps": "60",
         "frame_timing": "display",
         "latency": "standard",
-        "hud_layout": "edges",
+        "hud_layout": "center",
         "rumble": "100",
         "twin_stick_camera": "true",
+        "invert_y": "false",
         "volume": "100",
         "clip": "hard"
       }
@@ -116,28 +117,16 @@
       "defaults": { "fullscreen": "false" }
     },
     {
-      "id": "hud_layout",
-      "label": "HUD Layout",
-      "help": "Anchor HUD elements to screen edges or keep them inside the 4:3 center.",
-      "group": "Graphics",
-      "choices": [
-        { "label": "Expanded (Edges)", "set": { "hud_layout": "edges" } },
-        { "label": "Original (4:3 Center)", "set": { "hud_layout": "center" } }
-      ],
-      "when": { "aspect": "expanded" },
-      "defaults": { "hud_layout": "edges" }
-    },
-    {
       "id": "fps",
       "label": "Frame Rate",
       "help": "Target output frame rate (takes effect on next start).",
       "group": "Performance",
       "choices": [
-        { "label": "Auto", "set": { "fps": "auto" } },
         { "label": "60 FPS", "set": { "fps": "60" } },
+        { "label": "Auto", "set": { "fps": "auto" } },
         { "label": "120 FPS", "set": { "fps": "120" } }
       ],
-      "defaults": { "fps": "auto" }
+      "defaults": { "fps": "60" }
     },
     {
       "id": "frame_timing",
@@ -212,6 +201,17 @@
         { "label": "Classic", "set": { "twin_stick_camera": "false" } }
       ],
       "defaults": { "twin_stick_camera": "true" }
+    },
+    {
+      "id": "invert_y",
+      "label": "Invert Y-Axis (Camera)",
+      "help": "Reverses vertical camera look for the right analogue stick and mouse view.",
+      "group": "Controls",
+      "choices": [
+        { "label": "Off", "set": { "invert_y": "false" } },
+        { "label": "On", "set": { "invert_y": "true" } }
+      ],
+      "defaults": { "invert_y": "false" }
     }
   ],
   "actions": [

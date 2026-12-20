@@ -62,6 +62,7 @@ constexpr std::uint32_t kEntInputLockOff = 0x0782u;
 
 struct CameraAimState {
     bool enabled = true;
+    bool invert_y = false;
     bool synced_mouse_to_stick = false;
     bool last_mouse_to_stick = true;
     std::uint32_t active_p1_entity = 0;
@@ -162,11 +163,13 @@ void apply_widescreen(dream::System& sys, float aspect) {
 void on_port_start(dream::System&, dreamcomp::Settings& settings) {
     g_cam = CameraAimState{};
     g_cam.enabled = settings.get_bool("twin_stick_camera", true);
+    g_cam.invert_y = settings.get_bool("invert_y", false);
     sync_mouse_to_stick(false);
 }
 
 void on_port_vblank(dream::System&, dreamcomp::Settings& settings) {
     g_cam.enabled = settings.get_bool("twin_stick_camera", true);
+    g_cam.invert_y = settings.get_bool("invert_y", false);
     if (g_cam.active_ttl > 0u) {
         --g_cam.active_ttl;
         if (g_cam.active_ttl == 0u) {
@@ -222,20 +225,26 @@ const dreamcomp::PortInfo kInfo = [] {
     p.players = 4;
     p.show_mods = false;
     p.independent_aim = true;
+    p.default_fps = "60";
     p.wasd_mouse_preset = &spawn_wasd_mouse_preset;
 
     p.widescreen = &apply_widescreen;
     p.widescreen_anamorphic = true;
     p.max_aspect = kMaxAspect;
 
-    // Clean starting HudRule for 2D overlay anchoring; refine with F2/F3 HUD editor and --dump-ta
-    // once gameplay frames are captured.
+    // Hybrid 3D+2D UI: 3D-projected panels (VITAL/RADAR tray at z ~ 0.052) stay centred by
+    // apply_widescreen(), while 2D sprites and flat type-4 UI boxes (POINT scoreboard, ranking
+    // bars) sit at z >= 0.066 (world enemy HP bars sit at z ~ 0.033). Keep HUD centred
+    // (allow_edges = false), catch lone overlay sprites (overlay_z = 0.06f), and correct flat
+    // type-4 polygons only at z >= 0.06f so 3D-projected panels are never double-squeezed.
     p.hud.enabled = true;
     p.hud.min_shared = 2;
-    p.hud.overlay_z = 1000.0f;
+    p.hud.overlay_z = 0.06f;
     p.hud.full_width = 600.0f;
-    p.hud.polygons = false;
+    p.hud.polygons = true;
+    p.hud.polygon_min_z = 0.06f;
     p.hud.backdrop_cover = 0.6f;
+    p.hud.allow_edges = false;
 
     p.on_start = &on_port_start;
     p.on_vblank = &on_port_vblank;
@@ -350,6 +359,8 @@ DC_HOOK_ENTRY(player_move_turn_tick) {
                           kCamVp0BaseAddr + kCamCurLookOff, cam_rot_rad);
         }
     }
+    if (g_cam.invert_y)
+        pitch_delta = -pitch_delta;
     if (pitch_delta != 0.0f)
         g_cam.pitch_bias_y = std::clamp(g_cam.pitch_bias_y + pitch_delta, -35.0f, 35.0f);
 
