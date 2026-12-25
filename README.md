@@ -1,45 +1,103 @@
-# Spawn: In the Demon's Hand: Recompiled
+# Spawn: In the Demon's Hand Recompiled
 
-A clean-room static recompilation of **Spawn: In the Demon's Hand** (Capcom, USA `T1216N` V1.000) for Windows x64, built on [dreamcomp](dreamcomp/README.md).
+[![Get it on RecompLauncher](docs/screenshots/recomplauncher-badge.svg)](https://recomplauncher.com/)
+
+A native Windows x64 PC port of Capcom's Dreamcast arena shooter: play the full arcade and multiplayer roster with widescreen up to 32:9, high-resolution Vulkan rendering with per-pixel translucency, modern twin-stick and mouse camera controls, live camera zoom, and 4-player local support.
+
+| | |
+| --- | --- |
+| ![Title screen](docs/screenshots/title.jpg) | ![Full unlocked character select roster](docs/screenshots/char-select.jpg) |
+| ![Arcade Mode combat on Stage 1](docs/screenshots/combat-arcade.jpg) | ![Arena firefight with visual effects](docs/screenshots/combat-action.jpg) |
+| ![Battle Royal in the sewer arena](docs/screenshots/battleroyal-sewer.jpg) | ![Sewer arena Battle Royal pickup](docs/screenshots/battleroyal-cheese.jpg) |
+| ![True 21:9 ultrawide gameplay with centered HUD](docs/screenshots/ultrawide-21x9.jpg) | ![Arena battle with purple lightning effects](docs/screenshots/demo-arena.jpg) |
 
 > [!IMPORTANT]
-> **No copyrighted game data is included in this repository.**
-> You must supply your own legally owned **Spawn: In the Demon's Hand (USA)** disc image (`.cue`, `.gdi`, or `.chd`) to configure, build, and play.
+> **No copyrighted game data is included in this repository or its releases.**
+> Bring your own legally owned copy of **Spawn: In the Demon's Hand** (USA, `T1216N` V1.000) as a `.cue` + `.bin`, `.gdi`, or `.chd` disc image to play or build from source.
 
----
+## Key features
 
-## Features & Architecture
+- **True widescreen up to 32:9** — Expands the 3D arena view horizontally while keeping menus, portraits, and gameplay HUD cleanly proportioned and centered.
+- **High-resolution Vulkan rendering** — Scale internal resolution from `1x` (480p) up to `8x` (3840p) with hardware-accelerated PowerVR2 rendering and per-pixel order-independent transparency (OIT) for clean translucent skyboxes, smoke, flames, and UI overlays.
+- **Crisp 60 FPS default** — Runs at the original 60 FPS Dreamcast cadence out of the box with no frame blending, plus optional **Auto** and **120 FPS** output modes.
+- **Twin-stick & mouse camera controls** — Run with `WASD`, Left Analog Stick, or D-Pad while orbiting the camera horizontally with Mouse X or Right Stick X. Auto-clears combat lock-on during manual turns, or switch back to **Classic** Dreamcast turning at any time.
+- **Horizontal-locked camera & optional vertical look** — Vertical camera look starts **Off** by default to prevent accidental thumb drift; enable **Vertical camera** to unlock bounded pitch look and **Invert Y-axis**.
+- **Live camera zoom** — Switch between **Close** (`0.80x`), **Default** (`1.00x`), **Far** (`1.25x`), and **Wide** (`1.50x`) in settings or cycle mid-match with `V` / `R3`. Wall collision stays respected in tight arenas.
+- **Opt-in Unlock All Characters** — Flip a single toggle in **General** to unlock the full playable roster in memory without modifying your VMU save file. Turn it back **Off** to restore your real progression.
+- **4-player local multiplayer** — Full 4-port SDL3 gamepad support with analog stick movement and per-port remappable keyboard, mouse, and controller bindings.
+- **Authentic audio, FMVs & VMU saves** — Full sound effects, CRI ADX music and voice playback, Sofdec video decoding, and automatic VMU save-file creation and persistence.
+- **Built-in launcher & in-game overlay** — Configure graphics, sound, controls, and gameplay options from the desktop launcher or live inside the game (`F1` / `Esc` / `Select`).
 
-- **Static SH-4 Recompilation & External Overlays:** Translates `1ST_READ.BIN` plus 29 fixed-base SH-4 overlays (`MOVIE.BIN`, `GGAM.BIN`, `GEND.BIN`, `EFFMAIN.BIN`, `SST_BASE.BIN`, and 24 `SST*.BIN` stage overlays) to native x86-64 C++ via `dreamcomp` and `clang-cl` + Ninja (`0` untranslated fixed-overlay calls, `2.4x` real-time headless throughput across 5495 gameplay frames).
-- **Vulkan 1.3 Renderer & True 16:9 Hor+ Widescreen:** Hardware-accelerated PowerVR2 (PVR) rendering with 1x–8x internal resolution scaling, **60 FPS** default output (optional Auto / 120 FPS frame interpolation), Sofdec YUV422 FMV decoding (`TEXT_CONTROL` stride + UV normalization), content-hashed `TextureCache` + 64-entry `VkImage` recycle pool + IEEE-754 fast fog table (`p90` 13.06 ms at 3x combat), guarded `njSetAspect` Hor+ widescreen (`0x8C017C58` / `0x8C017F20` up to 32:9), and centered 4:3 HUD/menu correction (`F2` / `F3`).
-- **Phase 02 Verified Audio & VMU Saves:** Full AICA `DTPK` SFX and CRI `ADX` music/voice playback verified without clipping across menus and live 3D combat, plus automatic VMU system-file creation and load support.
-- **RmlUi Launcher & In-Game Overlay:** Custom full-bleed dark obsidian, hellfire crimson, and necroplasm emerald launcher (`--launcher`) and live in-game Options Menu (`F1` / `Escape` / gamepad `Select`), plus HUD anchor editor (`F2` outlines / `F3` list).
-- **Twin-Stick / Mouse Aim Camera, Analog Movement & 4-Player Local Support:** Full 4-port Maple SDL3 gamepad support with **Left Analog Stick** movement mapped via `pad_pack_analog`, non-overlapping Spawn **`WASD + Mouse`** preset (`LMB` = Fire/Attack `X`, `Space` = Jump `A`, `RMB` = Lock-off/Camera `L`, `Shift` = Item `B`, `Q` = `Y`, `E` = `R`), and optional Twin-Stick / Mouse Aim Camera (`twin_stick_camera = 1` default): `WASD` / Left Stick / D-Pad runs while **Mouse X** (`Alt+M` capture toggle) or **Right Stick X** simultaneously orbits the camera horizontally (auto-clearing combat lock-on when manual aim moves). Vertical pitch look is locked **Off** by default (`vertical_camera = false`); enable **Vertical camera** to allow bounded pitch bias with Right Stick / Mouse Y. Set `twin_stick_camera = 0` (or select **Classic** in RecompLauncher) to revert to original Dreamcast trigger/D-pad turning.
+## Quick start
 
----
+### Option 1: RecompLauncher (Recommended)
 
-## Requirements (Windows x64)
+Install and manage updates automatically through [RecompLauncher](https://recomplauncher.com/). The repository includes a verified [recomplauncher.json](recomplauncher.json) manifest — point it at your USA `T1216N` disc image and press Play.
 
-- **OS:** Windows 10 or Windows 11 (x64)
-- **GPU:** Vulkan 1.3-capable graphics driver
-- **Build Tools (for building from source):**
-  - Visual Studio 2022 (Desktop development with C++ + Clang/LLVM `clang-cl` component)
-  - Ninja (`winget install Ninja-build.Ninja`)
-  - Khronos Vulkan SDK (`winget install KhronosGroup.VulkanSDK`)
-  - Python 3.12+
-  - Your own **Spawn: In the Demon's Hand (USA, T1216N)** disc image (`.cue` + `.bin`, `.gdi`, or `.chd`)
+### Option 2: Standalone release
 
----
+1. Download the latest Windows x64 ZIP from [GitHub Releases](https://github.com/artem03r/spawn-demon-recomp/releases/latest).
+2. Extract the ZIP to a folder of your choice.
+3. Run `spawn-recomp.exe` to open the built-in launcher.
+4. Select your **Spawn: In the Demon's Hand (USA, `T1216N`)** `.cue`, `.gdi`, or `.chd` disc image and launch.
 
-## Quick Start (Building from Source)
+Standalone settings and VMU saves are stored in:
 
-Run all commands from the repository root in a PowerShell terminal:
+```text
+%APPDATA%/dreamcomp/spawn/settings.ini
+```
+
+When launched through RecompLauncher, settings and saves stay inside the launcher-managed `{data}` folder.
+
+## Controls & hotkeys
+
+| Input | Action |
+| --- | --- |
+| `F1` / `Esc` / Gamepad `Select` | Open the in-game Options Menu (`General`, `Controls`, `Graphics`, `Sound`) |
+| `V` / Gamepad `R3` | Cycle **Camera zoom** live (`Default` -> `Far` -> `Wide` -> `Close`) |
+| `Alt+M` | Toggle mouse capture in game when **Mouse aim** is enabled |
+| `Alt+Enter` | Toggle borderless fullscreen |
+| `F2` / `F3` | Open the in-game HUD anchor editor (`F2` outlines, `F3` list) |
+
+In **Controls -> Edit Profile**, you can bind custom keyboard, mouse, or controller inputs per player port, or pick the built-in **`WASD + Mouse`** preset:
+
+- **Move:** `WASD` (or Left Analog Stick / D-Pad)
+- **Camera turn:** Mouse X (or Right Stick X)
+- **Fire / Attack (`X`):** Left Mouse Button
+- **Jump (`A`):** `Space`
+- **Lock-off / Camera (`L`):** Right Mouse Button
+- **Item (`B`):** `Shift`
+- **Action (`Y` / `R`):** `Q` / `E`
+
+To use the original Dreamcast trigger/D-pad turning instead of twin-stick/mouse camera, switch **Twin-Stick / Mouse Camera** to **Classic** in RecompLauncher or set `twin_stick_camera = 0` in `settings.ini`.
+
+## Project status
+
+The game is playable from start to finish with Arcade, Boss Attack, and Battle Royal modes, full audio/FMV playback, and VMU saves working on Windows x64 (Vulkan 1.3).
+
+- **100% static coverage** across `1ST_READ.BIN` and all 29 fixed-base SH-4 overlays (`0` untranslated fixed-overlay calls in soak testing).
+- **Automated QA & soak verified** across `16:9`, `21:9` (`3440:1440`), camera orbit sweeps, character select, pause/VMU persistence, and `6x` (`5120x2880`) OIT stress testing — zero crashes, zero traps, zero unmapped accesses, and clean audio checks.
+- See [docs/findings/soak-audit.md](docs/findings/soak-audit.md) for the full automated audit, [docs/PLAN.md](docs/PLAN.md) for milestones, [docs/GAME-INTERNALS.md](docs/GAME-INTERNALS.md) for disc/memory layout notes, [docs/findings/phase-00.md](docs/findings/phase-00.md) for the initial binary survey, and [docs/findings/phase-04-camera.md](docs/findings/phase-04-camera.md) for camera reverse-engineering notes.
+
+When reporting an issue, please include your release version, GPU and driver version, internal resolution scale, aspect ratio, and the stage or mode where the problem occurred.
+
+## Build from source
+
+Requirements on **Windows 10 / 11 (x64)**:
+- Vulkan 1.3-capable GPU and driver
+- Visual Studio 2022 (Desktop development with C++ + Clang/LLVM `clang-cl` component)
+- Ninja (`winget install Ninja-build.Ninja`)
+- Khronos Vulkan SDK (`winget install KhronosGroup.VulkanSDK`)
+- Python 3.12+
+- Your own **Spawn: In the Demon's Hand (USA, `T1216N`)** disc image
+
+Run from the repository root in PowerShell:
 
 ```powershell
 # 1. Fetch SDL3 dependencies into dreamcomp/.deps/
 python dreamcomp/tools/dc.py deps
 
-# 2. Verify your USA disc image (T1216N) and extract 1ST_READ.BIN + overlays locally (git-ignored)
+# 2. Verify your USA disc image (T1216N) and extract local binaries (git-ignored)
 python dreamcomp/tools/dc.py setup . --disc "C:/path/to/Spawn - In the Demon's Hand (USA).cue"
 
 # 3. Configure and build spawn-recomp.exe (clang-cl + Ninja)
@@ -49,58 +107,22 @@ python dreamcomp/tools/dc.py build .
 python dreamcomp/tools/dc.py run . --window
 ```
 
-You can also double-click `build/game/spawn-recomp.exe` directly to open the built-in RmlUi launcher, or launch it via **RecompLauncher** using `recomplauncher.json`.
+This repository enforces strict clean-room hygiene via `.gitignore`, a local pre-commit hook (`dreamcomp/tools/audit.py`), and GitHub Actions CI (`.github/workflows/build-windows.yml`) so no disc images, extracted binaries, VMU dumps, or large binary assets are ever committed.
 
----
+## Credits and license
 
-## Configuration & Settings
+Built on [dreamcomp](https://github.com/artem03r/dreamcomp) and the Dreamcast static recompilation ecosystem. Thanks to upstream contributors and testers for bug reports and gameplay feedback.
 
-When launched standalone, settings and VMU saves are stored at:
+AI-assisted coding tools were used during development. The project uses automated soak sweeps, audio analysis, unit tests, and gameplay captures to verify behavior.
 
-```text
-%APPDATA%/dreamcomp/spawn/settings.ini
-```
+Source code is licensed under the **GNU General Public License v2.0** — see [LICENSE](LICENSE). Third-party components retain their own licenses. This is an unofficial fan project and is unaffiliated with Capcom, Sega, or Todd McFarlane Productions.
 
-When launched through **RecompLauncher**, settings and VMU saves are stored in the launcher-managed `{data}` directory (`--settings {data}/settings.ini`).
+## My other Dreamcast PC Recompilation projects
 
-### Controls & Hotkeys
-
-| Input | Action |
-|---|---|
-| `F1` / `Esc` / Gamepad `Select` | Toggle the in-game Options Menu (`General`, `Controls`, `Graphics`, `Sound`) |
-| `F2` / `F3` | Open the in-game HUD anchor editor (`F2` visual outlines, `F3` per-piece list) |
-| `V` / Gamepad `R3` | Cycle **Camera zoom** preset live in game (`Default` -> `Far` -> `Wide` -> `Close`) |
-| `Alt+M` | Toggle relative mouse capture in game when **Mouse aim** is enabled |
-| `Alt+Enter` | Toggle borderless fullscreen |
-
-In **Controls -> Edit Profile**, you can bind individual keyboard keys, mouse buttons, or controller inputs across up to 4 local player ports, enable **Mouse aim**, or click **`WASD + Mouse`** for Spawn's non-overlapping preset (`LMB` Fire/Attack `X`, `Space` Jump `A`, `RMB` Lock-off/Camera `L`, `Shift` Item `B`, `Q` `Y`, `E` `R`, `WASD` Move):
-
-- **Twin-Stick / Mouse Camera (`twin_stick_camera = 1`, default):** `WASD`, Left Analog Stick, or D-Pad moves the character while **Mouse** (when **Mouse aim** is On; `Alt+M` toggles capture) or **Right Stick** simultaneously turns the character/camera horizontally (clearing combat auto-lock while aiming manually). **Vertical camera (`vertical_camera = false`, default):** Off locks the view to horizontal turning only and hides **Invert Y-axis**; turn **Vertical camera** On in **General** or **Controls -> Edit Profile** to allow bounded vertical pitch look (and reveal **Invert Y-axis**, `invert_y = true`).
-- **Classic Dreamcast Aim Mode:** Set `twin_stick_camera = 0` in `settings.ini` (or pass `--set twin_stick_camera=0`) to disable the camera hook and revert to original Dreamcast trigger/D-pad turning.
-- **Camera Zoom (`camera_zoom = default`):** Select **Close** (`0.80x`), **Default** (`1.00x`), **Far** (`1.25x`), or **Wide** (`1.50x`) in **General -> Camera zoom**, or press **`V`** / gamepad **`R3`** (Right Stick click) in game to cycle live. Scaling runs before Mode 0 wall collision (`0x8C59A8C0`) and respects Mode 1 lock-on wall contact so zooming out stays inside tight arenas.
-- **Unlock All Characters (`unlock_all_characters = false`, opt-in):** Toggle under **General -> Unlock all characters** to unlock the full playable roster in live RAM immediately (`0x0CFE01B4` / `0x0CFE01B8`) without touching your VMU save mirror (`0x0CFF9090` / `0x0CFF9094`). Turning it back **Off** restores your real VMU progression.
-- **Frame Rate Default:** Defaults to **60 FPS** (original Dreamcast cadence without frame blending). Switch to **Auto** or **120** under **General -> Frame rate** if desired (applies on next start).
-
----
-
-## Clean-Room Policy & Verification
-
-This repository enforces strict clean-room hygiene:
-- `.gitignore` blocks all disc images (`*.cue`, `*.gdi`, `*.chd`, `*.iso`, `*.bin`), extracted binaries (`game/extracted/`), local builds (`build/`), and VMU dumps (`*.vmu`, `*.vms`, `*.vmi`).
-- A Git `pre-commit` hook runs `dreamcomp/tools/audit.py` to reject any staged copyrighted assets or disc signatures.
-- GitHub Actions CI (`.github/workflows/build-windows.yml`) runs clean-room asset/doc audits, `recomplauncher.json` schema validation, and `dreamcomp` engine unit tests without any copyrighted game files.
-
----
-
-## Documentation
-
-- [docs/PLAN.md](docs/PLAN.md) — Porting phases, constraints, and verified checkpoints
-- [docs/GAME-INTERNALS.md](docs/GAME-INTERNALS.md) — Measured disc identity, memory layout, and binary facts
-- [docs/findings/phase-00.md](docs/findings/phase-00.md) — Phase 00 binary survey and projection/input analysis
-- [docs/findings/phase-04-camera.md](docs/findings/phase-04-camera.md) — Phase 04 pad, entity, and camera reverse-engineering spec
-
----
-
-## License
-
-Licensed under the **GNU General Public License v2.0** — see [LICENSE](LICENSE).
+- **Spawn: In the Demon's Hand Recompiled** — https://github.com/artem03r/spawn-demon-recomp
+- **Jet Grind Radio Recompiled** — https://github.com/artem03r/jgr-recomp
+- **Sword of the Berserk: Guts' Rage Recompiled** — https://github.com/artem03r/berserk-recomp
+- **Seaman Recompiled** — https://github.com/artem03r/seaman-recomp
+- **Alien Front Online Recompiled** — https://github.com/artem03r/alien-front-recomp
+- **Frame Gride Recompiled** — https://github.com/artem03r/frame-gride-recomp
+- **dreamcomp (shared Dreamcast recompilation framework)** — https://github.com/artem03r/dreamcomp
