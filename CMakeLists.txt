@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(spawn_recomp VERSION 0.1.2 LANGUAGES C CXX)
+project(spawn_recomp VERSION 0.1.3 LANGUAGES C CXX)
 
 # Spawn: In the Demon's Hand (Dreamcast) as a native PC port, built with dreamcomp.
 # dreamcomp is the `dreamcomp/` submodule; a local checkout elsewhere can be used instead with

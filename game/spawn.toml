@@ -124,7 +124,7 @@ overlay = true
 [[relocations]]  # Stage / challenge script overlay (SSTCH04.BIN)
 file = "extracted/fs/SSTCH04.BIN"
 dest = 0x8C9C8000
-entries = [0x0C9CB4C0, 0x0C9CB938, 0x0C9CBCC0, 0x0C9CB9A0]
+entries = [0x0C9CB4C0, 0x0C9CB938, 0x0C9CBCC0, 0x0C9CB9A0, 0x0C9CD220]
 overlay = true
 
 [[relocations]]  # Stage / challenge script overlay (SSTCH05.BIN)
@@ -243,6 +243,7 @@ overlay = true
 
 [functions]
 # Indirect call targets in 1ST_READ.BIN reached past VMU prompt (--suggest-config from start@600,a@900,start@1200)
+# + 7 NEC/Kamui render-dispatch entries from the 0x0C1316B8 table (docs/findings/soak-audit.md)
 extra = [
   0x0C058052,
   0x0C05807E,
@@ -251,6 +252,13 @@ extra = [
   0x0C0E38F4,
   0x0C0E39D2,
   0x0C0E39EE,
+  0x0C0F3AA4,
+  0x0C0F4120,
+  0x0C0F4420,
+  0x0C0F4700,
+  0x0C0F49A0,
+  0x0C0F5220,
+  0x0C0F54A0,
   0x0C132814,
   0x0C13285E,
   0x0C1328F0,
