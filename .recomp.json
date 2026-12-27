@@ -1,0 +1,22 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Spawn: In the Demon's Hand",
+  "wikidata": "Q3492791",
+  "system": "Dreamcast",
+  "type": "recomp",
+  "project": "Spawn: In the Demon's Hand: Recompiled",
+  "status": "released",
+  "targets": ["Windows"],
+  "toolchain": "dreamcomp",
+  "original": {
+    "region": "USA",
+    "revision": "V1.000",
+    "serial": "T1216N"
+  },
+  "maintainers": [
+    { "name": "artem03r", "link": "https://github.com/artem03r" }
+  ],
+  "launchers": [
+    { "path": "recomplauncher.json" }
+  ]
+}
