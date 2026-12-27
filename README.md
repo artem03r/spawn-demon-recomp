@@ -2,7 +2,7 @@
 
 [![Get it on RecompLauncher](docs/screenshots/recomplauncher-badge.svg)](https://recomplauncher.com/)
 
-A native Windows x64 PC port of Capcom's Dreamcast arena shooter: play the full arcade and multiplayer roster with widescreen up to 32:9, high-resolution Vulkan rendering with per-pixel translucency, modern twin-stick and mouse camera controls, live camera zoom, and 4-player local support.
+A native Windows x64 PC port of Capcom's Dreamcast arena shooter: play the full arcade and multiplayer roster with widescreen up to 32:9, high-resolution Vulkan rendering with per-pixel translucency and opt-in SMAA/SSAO/HD UI upscaling, optional casual RetroAchievements, modern twin-stick and mouse camera controls, live camera zoom, and 4-player local support.
 
 | | |
 | --- | --- |
@@ -10,6 +10,7 @@ A native Windows x64 PC port of Capcom's Dreamcast arena shooter: play the full 
 | ![Arcade Mode combat on Stage 1](docs/screenshots/combat-arcade.jpg) | ![Arena firefight with visual effects](docs/screenshots/combat-action.jpg) |
 | ![Battle Royal in the sewer arena](docs/screenshots/battleroyal-sewer.jpg) | ![Sewer arena Battle Royal pickup](docs/screenshots/battleroyal-cheese.jpg) |
 | ![True 21:9 ultrawide gameplay with centered HUD](docs/screenshots/ultrawide-21x9.jpg) | ![Arena battle with purple lightning effects](docs/screenshots/demo-arena.jpg) |
+| ![Graphics tab with opt-in SMAA, SSAO, and HD UI upscaling](docs/screenshots/graphics-enhancements.jpg) | ![Achievements tab with casual RetroAchievements sign-in](docs/screenshots/retroachievements.jpg) |
 
 > [!IMPORTANT]
 > **No copyrighted game data is included in this repository or its releases.**
@@ -19,7 +20,9 @@ A native Windows x64 PC port of Capcom's Dreamcast arena shooter: play the full 
 
 - **True widescreen up to 32:9** — Expands the 3D arena view horizontally while keeping menus, portraits, and gameplay HUD cleanly proportioned and centered.
 - **High-resolution Vulkan rendering** — Scale internal resolution from `1x` (480p) up to `8x` (3840p) with hardware-accelerated PowerVR2 rendering and per-pixel order-independent transparency (OIT) for clean translucent skyboxes, smoke, flames, and UI overlays.
-- **Crisp 60 FPS default** — Runs at the original 60 FPS Dreamcast cadence out of the box with no frame blending, plus optional **Auto** and **120 FPS** output modes.
+- **Opt-in Graphics enhancements (default Off)** — Enable **SMAA 1x** anti-aliasing, depth-based **SSAO**, and clean-room **HD UI texture upscaling** live from the compact **Graphics** tab without changing stock rendering by default.
+- **Crisp native pacing** — Runs at the original 60 FPS Dreamcast cadence with no forced frame blending, plus selectable **Match display** or **Exact 59.94 Hz** frame timing.
+- **RetroAchievements (Casual / Softcore mode, opt-in)** — Connects directly to [RetroAchievements GameID 3764](https://retroachievements.org/game/3764) (`T1216N` V1.000) via `elripalda/RecompAchievements` and `rcheevos`. Off by default (zero network traffic and zero frame overhead when disabled), token-only sign-in (never saves plaintext passwords to `settings.ini`), and non-blocking corner unlock toasts.
 - **Twin-stick & mouse camera controls** — Run with `WASD`, Left Analog Stick, or D-Pad while orbiting the camera horizontally with Mouse X or Right Stick X. Auto-clears combat lock-on during manual turns, or switch back to **Classic** Dreamcast turning at any time.
 - **Horizontal-locked camera & optional vertical look** — Vertical camera look starts **Off** by default to prevent accidental thumb drift; enable **Vertical camera** to unlock bounded pitch look and **Invert Y-axis**.
 - **Live camera zoom** — Switch between **Close** (`0.80x`), **Default** (`1.00x`), **Far** (`1.25x`), and **Wide** (`1.50x`) in settings or cycle mid-match with `V` / `R3`. Wall collision stays respected in tight arenas.
@@ -32,7 +35,7 @@ A native Windows x64 PC port of Capcom's Dreamcast arena shooter: play the full 
 
 ### Option 1: RecompLauncher (Recommended)
 
-Install and manage updates automatically through [RecompLauncher](https://recomplauncher.com/). The repository includes a verified [recomplauncher.json](recomplauncher.json) manifest — point it at your USA `T1216N` disc image and press Play.
+Install and manage updates automatically through [RecompLauncher](https://recomplauncher.com/). The repository includes a verified [recomplauncher.json](recomplauncher.json) manifest configured to launch straight into the game (`"opens": "game"`) with `"retroachievements": true` — point it at your USA `T1216N` disc image and press Play.
 
 ### Option 2: Standalone release
 
@@ -53,7 +56,7 @@ When launched through RecompLauncher, settings and saves stay inside the launche
 
 | Input | Action |
 | --- | --- |
-| `F1` / `Esc` / Gamepad `Select` | Open the in-game Options Menu (`General`, `Controls`, `Graphics`, `Sound`) |
+| `F1` / `Esc` / Gamepad `Select` | Open the in-game Options Menu (`General`, `Controls`, `Graphics`, `Sound`, `Achievements`) |
 | `V` / Gamepad `R3` | Cycle **Camera zoom** live (`Default` -> `Far` -> `Wide` -> `Close`) |
 | `Alt+M` | Toggle mouse capture in game when **Mouse aim** is enabled |
 | `Alt+Enter` | Toggle borderless fullscreen |
@@ -111,7 +114,7 @@ This repository enforces strict clean-room hygiene via `.gitignore`, a local pre
 
 ## Credits and license
 
-Built on [dreamcomp](https://github.com/artem03r/dreamcomp) and the Dreamcast static recompilation ecosystem. Thanks to upstream contributors and testers for bug reports and gameplay feedback.
+Built on [dreamcomp](https://github.com/artem03r/dreamcomp) and the Dreamcast static recompilation ecosystem. Thanks to upstream contributors and testers for bug reports and gameplay feedback. RetroAchievements support powered by RetroAchievements (`retroachievements.org`) via `elripalda/RecompAchievements` and `rcheevos`.
 
 AI-assisted coding tools were used during development. The project uses automated soak sweeps, audio analysis, unit tests, and gameplay captures to verify behavior.
 
